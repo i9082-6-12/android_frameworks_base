@@ -24,7 +24,6 @@ import static android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DEFAULT;
 import static android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
 import static android.content.pm.PackageManager.INSTALL_FAILED_ALREADY_EXISTS;
 import static android.content.pm.PackageManager.INSTALL_FAILED_BAD_PERMISSION_GROUP;
-import static android.content.pm.PackageManager.INSTALL_FAILED_DEPRECATED_SDK_VERSION;
 import static android.content.pm.PackageManager.INSTALL_FAILED_DUPLICATE_PACKAGE;
 import static android.content.pm.PackageManager.INSTALL_FAILED_DUPLICATE_PERMISSION;
 import static android.content.pm.PackageManager.INSTALL_FAILED_DUPLICATE_PERMISSION_GROUP;
@@ -56,7 +55,6 @@ import static com.android.server.pm.PackageManagerService.DEBUG_PACKAGE_SCANNING
 import static com.android.server.pm.PackageManagerService.DEBUG_REMOVE;
 import static com.android.server.pm.PackageManagerService.DEBUG_UPGRADE;
 import static com.android.server.pm.PackageManagerService.DEBUG_VERIFY;
-import static com.android.server.pm.PackageManagerService.MIN_INSTALLABLE_TARGET_SDK;
 import static com.android.server.pm.PackageManagerService.PLATFORM_PACKAGE_NAME;
 import static com.android.server.pm.PackageManagerService.POST_INSTALL;
 import static com.android.server.pm.PackageManagerService.SCAN_AS_APEX;
@@ -1552,29 +1550,6 @@ final class InstallPackageHelper {
                     ExceptionUtils.getCompleteMessage("Failed parse during installPackageLI", e));
         } finally {
             Trace.traceEnd(TRACE_TAG_PACKAGE_MANAGER);
-        }
-
-        // Block the install of apps using a lower target SDK version than required.
-        // This helps improve security and privacy as malware can target older SDK versions
-        // to avoid enforcement of new API behavior.
-        boolean bypassLowTargetSdkBlock =
-                ((installFlags & PackageManager.INSTALL_BYPASS_LOW_TARGET_SDK_BLOCK) != 0);
-
-        // Skip enforcement when the testOnly flag is set
-        if (!bypassLowTargetSdkBlock && parsedPackage.isTestOnly()) {
-            bypassLowTargetSdkBlock = true;
-        }
-
-        // Enforce the low target sdk install block except when
-        // the --bypass-low-target-sdk-block is set for the install
-        if (!bypassLowTargetSdkBlock
-                && parsedPackage.getTargetSdkVersion() < MIN_INSTALLABLE_TARGET_SDK) {
-            Slog.w(TAG, "App " + parsedPackage.getPackageName()
-                    + " targets deprecated sdk version");
-            throw new PrepareFailure(INSTALL_FAILED_DEPRECATED_SDK_VERSION,
-                    "App package must target at least SDK version "
-                            + MIN_INSTALLABLE_TARGET_SDK + ", but found "
-                            + parsedPackage.getTargetSdkVersion());
         }
 
         // Instant apps have several additional install-time checks.
