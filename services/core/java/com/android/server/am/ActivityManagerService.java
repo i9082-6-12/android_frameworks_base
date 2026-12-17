@@ -4866,8 +4866,13 @@ public class ActivityManagerService extends IActivityManager.Stub
 
             Message msg = mHandler.obtainMessage(BIND_APPLICATION_TIMEOUT_SOFT_MSG);
             msg.obj = app;
-            msg.arg1 = BIND_APPLICATION_TIMEOUT;
-            mHandler.sendMessageDelayed(msg, msg.arg1 /* BIND_APPLICATION_TIMEOUT */);
+            final int bindApplicationTimeout =
+                    "com.android.systemui".equals(app.processName)
+                            ? 30 * 1000 * Build.HW_TIMEOUT_MULTIPLIER
+                            : BIND_APPLICATION_TIMEOUT;
+
+            msg.arg1 = bindApplicationTimeout;
+            mHandler.sendMessageDelayed(msg, bindApplicationTimeout);
             mHandler.removeMessages(PROC_START_TIMEOUT_MSG, app);
 
             if (profilerInfo != null) {
